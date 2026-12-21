@@ -1,0 +1,30 @@
+{
+  "name": "pocket-codex",
+  "version": "2.1.5",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node pc/start.js",
+    "test": "node --test test/*.test.js",
+    "apk": "node android/build.js"
+  },
+  "dependencies": {
+    "@openai/codex": "0.179.0",
+    "qrcode": "1.5.4",
+    "ws": "8.23.4"
+  },
+  "overrides": {"@chatui/core": {"dompurify": "3.5.1"}},
+  "devDependencies": {
+    "@chatui/core": "3.9.0",
+    "antd-mobile": "5.43.0",
+    "antd-mobile-icons": "0.3.0",
+    "esbuild": "0.25.12",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-markdown": "9.1.0",
+    "remark-gfm": "4.0.1"
+  }
+}
