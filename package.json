@@ -1,6 +1,7 @@
 {
   "name": "pocket-codex",
   "version": "2.1.5",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "engines": {

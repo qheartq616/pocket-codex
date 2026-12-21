@@ -58,4 +58,8 @@ HTTPS 地址不要带末尾斜杠。安卓构建和电脑运行要使用相同�
 
 `node android/build.js --ui` 只构建界面，随后运行 `node test/ui.js` 可以用虚构数据预览。单元测试使用合成数据，覆盖配对、文件访问、审批和同轮追加。
 
+## 许可证
+
+Pocket Codex 采用 [MIT 许可证](LICENSE)。
+
 第三方依赖各自适用其许可证。参见 [Apache-2.0](licenses/Apache-2.0.txt) 和 [Codex 声明](licenses/Codex-NOTICE.txt)。安卓客户端内可查看打包依赖的许可信息。
