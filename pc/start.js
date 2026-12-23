@@ -1,29 +1,24 @@
 import {join,resolve} from 'node:path';
-import {mkdirSync,existsSync} from 'node:fs';
+import {mkdirSync,writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {once} from 'node:events';
 import readline from 'node:readline';
 import QRCode from 'qrcode';
-import {exe,priv,root,consoleClient,Rpc} from './codex.js';
+import {priv,root,consoleClient,Rpc} from './codex.js';
 import {Pairing,serve} from './transport.js';
 import {Service} from './service.js';
-function installedCore(){
-  try{
-    const ps=join(process.env.SystemRoot,'System32/WindowsPowerShell/v1.0/powershell.exe');
-    const location=execFileSync(ps,['-NoProfile','-NonInteractive','-Command','(Get-AppxPackage -Name OpenAI.Codex | Select-Object -First 1).InstallLocation'],{encoding:'utf8',windowsHide:true,timeout:15000}).trim();
-    const bin=join(location,'app','resources','codex.exe');
-    if(location&&existsSync(bin))return bin;
-  }catch{}
-  return exe;
-}
-
+import {watchTitles} from './titles.js';
+import {monitorCore} from './core-monitor.js';
+import {installedCore} from './desktop.js';
 import {sharedProxy} from './shared-proxy.js';
 import {forward} from './tunnel.js';
+import {monitorPairing} from './maintenance.mjs';
+import {installUpdates} from './updates.js';
+import {listenInline} from './inline-pair.mjs';
 const work=join(root,'Work');
 let rpc,server,shared,disconnect,stopping=false;
 function shutdown(code=0){if(stopping)return;stopping=true;shared?.close();disconnect?.();server?.close();rpc?.close();process.exit(code);}
 async function launch(){
-  if(process.argv[2]!=='--console'&&(!process.env.POCKET_RELAY_ORIGIN||!process.env.POCKET_SSH_HOST))throw Object.assign(Error(),{publicMessage:'Set POCKET_RELAY_ORIGIN and POCKET_SSH_HOST before starting Pocket.'});
   mkdirSync(work,{recursive:true});
   if(process.argv[2]==='--console')return consoleClient(process.argv[3]?resolve(process.argv[3]):work);
   mkdirSync(priv,{recursive:true});
@@ -34,18 +29,50 @@ async function launch(){
   let online=false;
   const ui=readline.createInterface({input:process.stdin,output:process.stdout});
   const display=()=>console.log(`\n  Pocket  /  Codex     ${online?'外网已连接':'正在连接外网'}  ·  ${pair.device?'已绑定手机':'等待配对'}\n  输入字母并回车    P  新二维码    T  配对文本    R  撤销手机    Q  退出\n  保持窗口开启，电脑请勿休眠。`);
-  const pair=new Pairing(priv,()=>{console.clear();display();});
-  const qr=async()=>{if(!process.stdout.isTTY)return;console.clear();display();console.log('\n  正在打开黑白二维码图片，请用手机 Pocket 扫描。二维码 5 分钟内有效。');
-    const image=join(priv,'pairing.png');
-    await QRCode.toFile(image,pair.ticket(),{width:720,margin:4,errorCorrectionLevel:'H',color:{dark:'#000000',light:'#FFFFFF'}});
-    try{execFileSync(join(process.env.SystemRoot,'explorer.exe'),[image],{stdio:'ignore'});}catch{console.log('QR image: '+image)}
+  let inline,service;
+  const pair=new Pairing(priv,()=>{inline?.clear();service?.uploads.clear();if(process.stdout.isTTY){console.clear();display()}});
+  let rendering=false;
+  const qr=async()=>{
+    if(!process.stdout.isTTY||rendering)return;
+    rendering=true;
+    try{
+      // Both renderers must use the same single-use pairing ticket.
+      const ticket=pair.ticket(),image=join(priv,'pairing.png');
+      console.clear();display();
+      console.log('用手机 Pocket 扫描，5 分钟内有效。');
+      try{
+        const text=await QRCode.toString(ticket,{type:'terminal',small:true,margin:4,errorCorrectionLevel:'M'});
+        console.log(text);
+      }catch{console.warn('终端无法显示二维码，请使用下方图片。')}
+      try{
+        await QRCode.toFile(image,ticket,{width:720,margin:4,errorCorrectionLevel:'H'});
+        console.log('备用图片：'+image);
+      }catch{console.warn('备用图片未更新，请勿使用旧图。')}
+    }catch{console.warn('生成失败，请重新输入 P。')}
+    finally{rendering=false}
   };
-  server=serve(pair,q=>service.handle(q));server.listen(42762,'127.0.0.1');await once(server,'listening');
-  rpc=new Rpc();const service=new Service(rpc,process.argv.slice(2).map(x=>resolve(x)));
+  let reported=false;
+  function reportApi(result,deviceRequest){
+    try{
+      writeFileSync(join(priv,'runtime-status.json'),JSON.stringify({pid:process.pid,api:result.api,web:Array.isArray(result.webPorts),deviceRequest}),{mode:0o600});
+    }catch{console.warn('无法记录服务版本')}
+  }
+  server=serve(pair,async request=>{
+    const result=await service.handle(request);
+    if(!reported&&result?.api){reported=true;reportApi(result,true)}
+    return result;
+  });server.listen(42762,'127.0.0.1');await once(server,'listening');
+  rpc=new Rpc();service=new Service(rpc,process.argv.slice(2).map(x=>resolve(x)));
   const core=installedCore();
   await rpc.start({publish:true,core});
-  shared=await sharedProxy(rpc,service);
-  console.log('共享 App Server 已就绪，运行 Open-Codex-Shared.cmd 可让官方 Codex 接入同一会话。');
+  const titles=watchTitles(rpc);
+  rpc.once('offline',titles.stop);
+  shared=await sharedProxy(rpc);
+  if(!reported)reportApi(await service.handle({op:'watch',version:-1}),false);
+  installUpdates(service,priv);monitorPairing(pair);
+  monitorCore(service,core,shutdown);
+  inline=listenInline(priv,pair,()=>online);
+  console.log('共享 App Server 已就绪，可在 Codex 使用 PocketCodex 连接手机。');
   rpc.on('offline',()=>{if(!stopping){console.error('Codex 已断开，请重开 Pocket。');shutdown(1);}});
   disconnect=forward(server.address().port,connected=>{const was=online;online=connected;if(online&&!was){if(!pair.device&&process.stdout.isTTY)qr();else display();}else if(!online)console.log('暂时离线，将自动重新连接。');});
   display();

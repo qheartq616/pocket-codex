@@ -1,0 +1,1 @@
+{"name":"pocketcodex","version":"0.3.0","description":"连接手机，检查 Pocket 服务和传输记录，按需更新或解除配对。","skills":"./skills/","interface":{"displayName":"PocketCodex","shortDescription":"连接手机，扫码配对","longDescription":"按需请求本地短时配对图，不单独打开窗口。","defaultPrompt":["连接手机","检查 Pocket","查看 Pocket 传输记录"],"category":"Productivity","developerName":"PocketCodex"}}

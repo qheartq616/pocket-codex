@@ -20,3 +20,38 @@ html,body,#root,.home,.ChatApp{height:100%;margin:0;overflow:hidden}body{backgro
 .reading .reading-scroll{overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;overflow-anchor:none;scroll-behavior:auto;min-height:0;flex:1}
 .reading-latest{position:absolute;bottom:12px;right:16px;display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid #dbe5e3;border-radius:50%;background:#fff;color:#285e56;font-size:19px;box-shadow:0 2px 10px #123c3620;z-index:2}
 .reading-latest:active{background:#e6f5f0}
+.ChatApp .controls .clip>span{display:flex;gap:5px;align-items:center;width:100%;min-width:0}
+.ChatApp .controls .clip svg,.ChatApp .controls .effort-label{flex:none}
+.ChatApp .controls .model-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ChatApp .controls .effort-label{font-size:12px;color:#32675d;background:#e6f5f0;border-radius:8px;padding:2px 6px}
+.compose-line{display:flex;align-items:flex-end;background:#fff;padding-right:6px}
+.compose-line .Composer{flex:1;min-width:0;padding-right:0}
+.compose-line .Composer-inputWrap{min-width:0}
+.compose-line .attach-action{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;margin:0 0 5px;color:#087867}
+.attach-action svg{display:block}
+.file-transfer{padding:4px 14px 10px;background:white;color:#315d57;font-size:13px;font-variant-numeric:tabular-nums}
+.file-transfer>div:first-child{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.file-transfer span{color:#60746f;font-size:12px}.file-transfer .adm-button{margin-left:auto}
+.file-transfer .adm-progress-bar{--track-width:6px;--fill-color:#087867;--track-color:#dcece9;overflow:hidden}
+.unknown-total .adm-progress-bar-fill{animation:move-progress 1.4s ease-in-out infinite alternate}
+@keyframes move-progress{to{transform:translateX(185%)}}
+.inline-photo{display:block;max-width:100%;margin:8px 0;padding:0;border:0;border-radius:12px;overflow:hidden;background:#f1f5f5;color:#40675f;font:14px/1.6 var(--adm-font-family);cursor:zoom-in}
+.inline-photo span{display:block;padding:12px}.inline-photo img{display:block;max-width:100%;max-height:46vh;object-fit:contain;margin:auto}
+.search-line,.queued,.message-actions,.uploads{display:flex;align-items:center;gap:8px}
+.search-line .adm-search-bar,.queued span{min-width:0;flex:1}
+.project-name{margin:18px 20px 6px;font-size:13px;font-weight:500;overflow-wrap:anywhere;color:#42655d}
+.reply{min-width:0;max-width:100%}.right .reply{text-align:right}.right .reply .Bubble{text-align:left}
+.message-actions{font-size:12px;color:#62757b;margin:3px 4px;flex-wrap:wrap;overflow-wrap:anywhere}
+.right .message-actions{justify-content:flex-end}.message-actions button,.queued button,.uploads button{color:inherit;background:none;border:0;padding:6px 3px;font:inherit}
+.message-actions button:active,.queued button:active{color:#087867}
+.step-body{animation:activity-open .18s ease;max-height:48vh;overflow:auto;line-height:1.6;user-select:text}
+.terminal{margin:6px 0;border-radius:9px;overflow:hidden;background:#08090b;color:#e3e7ea;font:13px/1.6 Consolas,ui-monospace,monospace}
+.terminal>div{background:#242629;color:#cfd5dc;padding:6px 12px;font-size:12px;letter-spacing:1px}
+.ChatApp .terminal pre{margin:0;padding:12px;background:#08090b;color:inherit;font:inherit;white-space:pre;overflow:auto;border-radius:0;tab-size:4}
+.ChatApp .controls{display:flex;align-items:center;gap:3px;padding:4px 8px}
+.controls .adm-button{padding:5px;flex-shrink:0}.controls .clip{min-width:0;flex:1;text-align:left}.controls .clip span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.queued,.uploads{color:#37615a;font-size:13px;animation:activity-open .2s ease}
+.queued span,.uploads button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.uploads{margin:0 12px;overflow:auto}.uploads button{max-width:80%;background:#e2f4ef;padding:6px 10px;border-radius:14px;flex-shrink:0}
+.ChatFooter{max-height:54vh;overflow-y:auto}.ChatApp .activity-shell{min-width:0;width:100%}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

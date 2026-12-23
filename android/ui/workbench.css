@@ -1,0 +1,31 @@
+.thread-tools{display:flex;width:100%;align-items:center;justify-content:space-between;gap:6px;border:none;background:var(--adm-color-background);color:var(--adm-color-primary);padding:5px 16px 9px;font-size:12px;line-height:1.55}
+.thread-tools span:nth-child(2){color:var(--adm-color-weak)}
+.suggestions{max-height:22vh;overflow:auto;background:var(--adm-color-background);box-shadow:0 -4px 12px #20352d0d}
+.suggestions button{display:block;width:100%;padding:10px 16px;color:var(--adm-color-primary);background:none;border:0;text-align:left;overflow-wrap:anywhere}
+.suggestions small{display:block;color:var(--adm-color-weak);margin-top:4px}
+.code-actions{display:flex;align-items:center;gap:7px;letter-spacing:normal!important;flex-wrap:wrap}
+.code-actions span{margin-right:auto}.code-actions button{background:none;color:#b1e6db;border:0;font:12px/1.6 system-ui;padding:4px}
+.code-full{position:fixed;inset:0;z-index:3000;background:#08090b;overflow:auto}
+.code-full .terminal{margin:0;border-radius:0;min-height:100%}.code-full .terminal pre{max-height:none;white-space:pre-wrap}
+.code-full .code-actions{position:sticky;top:0}.Message:has(.code-full){animation:none;transform:none}.step-body:has(.code-full){animation:none;transform:none}
+.terminal .keyword{color:#d8b4fe}.terminal .comment{color:#9baea1}.terminal .string{color:#a5e8be}.terminal .number{color:#ffa067}
+.diff{padding:10px 0;white-space:pre;overflow:auto;font:12px/1.7 monospace}.diff span{display:block;min-width:max-content;padding:0 10px}.added{background:#d7f6e5;color:#115736}.removed{background:#ffe0e4;color:#8f2f43}.range{color:#4179ad}
+.uploads img{width:34px;height:34px;object-fit:cover;vertical-align:middle;border-radius:6px;margin-right:6px}.file-transfer small{display:block;padding-bottom:5px;color:var(--adm-color-weak)}
+:root[data-theme=dark]{color-scheme:dark;--adm-color-primary:#60d7bf;--adm-color-success:#58c5b0;--adm-color-background:#182124;--adm-color-text:#ecf3f4;--adm-color-weak:#b0bec1;--adm-color-border:#354346;--adm-color-box:#253337;--adm-color-fill-content:#253337;--app-bg:#101719;--footer-bg:#182124;--color-text-1:#ecf3f4;--color-link:#6ae2c9;--brand-1:#087867}
+[data-theme=dark] :is(.ChatApp,.MessageContainer,.reading-scroll,.panel,.home){background:#101719;color:#ecf3f4}
+[data-theme=dark] :is(.adm-nav-bar,.adm-tab-bar,.filters,.controls,.compose-line,.Composer,.ChatFooter,.file-transfer,.adm-popup-body,.adm-list-body,.adm-card,.adm-dialog-body,.reading-latest,.adm-action-sheet-button){background:#182124;color:#ecf3f4;border-color:#354346}
+[data-theme=dark] .ChatApp .Message .Bubble,[data-theme=dark] .Composer-input,[data-theme=dark] .adm-search-bar-input-box{background:#233236;color:#ecf3f4}
+[data-theme=dark] .ChatApp .Message.right .Bubble,[data-theme=dark] .sync,[data-theme=dark] .uploads button,[data-theme=dark] .controls .effort-label{background:#154d45;color:#d9fff4}
+[data-theme=dark] :is(.activity-shell,.activity-toggle,.activity-pre,.activity-collapse,.message-actions,.permission-state,.file-transfer span,.project-name,.queued){color:#bdcbce!important}
+[data-theme=dark] :is(.attach-action,.md a,.adm-list-item-content,.adm-tab-bar-item-active){color:#82d8c6}
+[data-theme=dark] .adm-list-item:hover{background:#233236}
+[data-theme=dark] .added{background:#174234;color:#a6f6c2}[data-theme=dark] .removed{background:#532834;color:#ffb1c2}
+[data-theme=dark] input,[data-theme=dark] textarea{color:#ecf3f4}
+[data-theme=dark] .adm-selector-item-active{background:#154d45;color:#d9fff4;--checked-color:#154d45;--checked-text-color:#d9fff4}
+[data-theme=dark] .adm-selector{--checked-color:#154d45;--checked-text-color:#d9fff4}
+[data-theme=dark] .adm-tab-bar-item:not(.adm-tab-bar-item-active){color:#adbdbe}
+[data-theme=dark] .adm-button-primary,[data-theme=dark] .adm-notice-bar .adm-button-primary{--background-color:#087867;--border-color:#087867;color:white}
+[data-theme=dark] .adm-notice-bar{--background-color:#382e24;--text-color:#ffd395;--border-color:#594b32}
+[data-theme=dark] .adm-list-item-content-extra{color:#c3d2d3}
+[data-theme=dark] .adm-button-fill-none{background:none;color:var(--adm-color-primary)}
+[data-theme=dark] .adm-button-danger{color:#ff8585}

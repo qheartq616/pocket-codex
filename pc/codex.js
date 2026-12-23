@@ -12,7 +12,7 @@ import {fail} from './transport.js';
 export const root=dirname(dirname(fileURLToPath(import.meta.url)));
 const vendor=join(root,'node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc');
 export const exe=process.env.POCKET_CODEX || join(vendor,'bin/codex.exe');
-export const priv=join(root,'.private');
+export const priv=process.env.POCKET_PRIV||join(root,'.private');
 const sessionFile=join(priv,'console.json');
 export const sources=['cli','vscode','exec','appServer','subAgent','subAgentReview','subAgentCompact','subAgentThreadSpawn','subAgentOther','unknown'];
 export const policy={sandbox:'workspace-write',approvalPolicy:'on-request',approvalsReviewer:'user'};
@@ -49,7 +49,7 @@ export class Rpc extends EventEmitter {
       const f=this.wait.get(m.id);if(f){this.wait.delete(m.id);clearTimeout(f.timer);if(m.error){const msg=friendly(m.error.message);f.reject(Object.assign(Error(f.method+' '+m.error.code+' '+msg),{publicMessage:msg,rpcCode:m.error.code,writerConflict:/already has an active writer/i.test(m.error.message)}));}else f.resolve(m.result);}
     });
     this.socket.once('close',()=>{for(const f of this.wait.values()){clearTimeout(f.timer);f.reject(Error('连接中断'));}this.wait.clear();this.emit('offline');});
-    await this.call('initialize',{clientInfo:{name:'pocket_codex',title:'Pocket',version:'2.0.0'},capabilities:{experimentalApi:true}});
+    await this.call('initialize',{clientInfo:{name:'pocket_codex',title:'Pocket',version:'2.3.0'},capabilities:{experimentalApi:true}});
     this.write({method:'initialized',params:{}});
     if(publish){this.published=true;writeFileSync(sessionFile,JSON.stringify({url,token}),{mode:0o600});}
     return this;

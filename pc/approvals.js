@@ -16,7 +16,7 @@ export function approval({id,method,params:p},item){
   if(kind==='file')details.push(JSON.stringify(p.fileChanges||item?.changes,null,2));
   if(kind==='permission'||p.additionalPermissions)details.push(JSON.stringify(p.permissions||p.additionalPermissions,null,2));
   if(p.networkApprovalContext)details.push(JSON.stringify(p.networkApprovalContext,null,2));
-  if(kind==='input')questions=p.questions||[];
+  if(kind==='input')questions=(p.questions||[]).map(question=>({...question,isOther:true}));
   if(kind==='form'){
     title=p.serverName||title;
     if(p.mode==='url'){details.push(p.url);}

@@ -18,11 +18,17 @@ export function forward(port,notify=()=>{}){
     const proc=child=spawn(ssh,[...options,'-NT','-o','ExitOnForwardFailure=yes','-o','ServerAliveInterval=20','-o','ServerAliveCountMax=3','-R',`127.0.0.1:42761:127.0.0.1:${port}`,host],{windowsHide:true,stdio:'ignore'});
     proc.on('error',()=>notify(false));
     proc.once('close',()=>{if(closed)return;notify(false);clearTimeout(job);job=setTimeout(connect,wait);wait=Math.min(wait*2,30000);});
+    let misses=0;
+    function failed(){
+      if(closed||proc!==child||proc.exitCode!==null)return;
+      if(++misses>=4){notify(false);proc.kill();return}
+      job=setTimeout(check,6000);
+    }
     function check(){
       if(closed||proc!==child||proc.exitCode!==null)return;
       const req=https.request(endpoint,{method:'POST',headers:{'Content-Type':'application/octet-stream'},timeout:8000},res=>{res.resume();if(closed||proc!==child||proc.exitCode!==null)return;
-        if(res.statusCode===403){wait=1500;notify(true);}else job=setTimeout(check,4000);
-      });req.on('timeout',()=>req.destroy());req.on('error',()=>{if(!closed&&proc===child&&proc.exitCode===null)job=setTimeout(check,5000);});req.end('probe');
+        if(res.statusCode===403){wait=1500;misses=0;notify(true);job=setTimeout(check,60000);}else failed();
+      });req.on('timeout',()=>req.destroy());req.on('error',failed);req.end('probe');
     }
     job=setTimeout(check,1400);
   }

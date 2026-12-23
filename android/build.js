@@ -31,7 +31,7 @@ run(jdk+'/bin/jar.exe','cf',out+'/app.jar','-C',classes,'.');
 java('-cp',sdk+'lib/d8.jar','com.android.tools.r8.D8','--min-api','26','--release','--lib',platform,'--output',out,out+'/app.jar',tools+'/zxing.jar');
 run(jdk+'/bin/jar.exe','uf',out+'/base.apk','-C',out,'classes.dex');
 run(sdk+'zipalign.exe','-f','4',out+'/base.apk',out+'/aligned.apk');
-const pass='.private/release.pass',store='.private/release.p12',apk='dist/Pocket-2.1.5.apk';
+const pass='.private/release.pass',store='.private/release.p12',apk='dist/Pocket-2.3.0.apk';
 if(!fs.existsSync(pass)&&!fs.existsSync(store))fs.writeFileSync(pass,randomBytes(32).toString('hex'),{mode:0o600,flag:'wx'});
 if(!fs.existsSync(store))run(jdk+'/bin/keytool.exe','-genkeypair','-keystore',store,'-storetype','PKCS12','-storepass:file',pass,'-keyalg','RSA','-keysize','3072','-validity','10000','-alias','pocket','-dname','CN=Pocket Android, O=Personal');
 java('-jar',sdk+'lib/apksigner.jar','sign','--ks',store,'--ks-key-alias','pocket','--ks-pass','file:'+pass,'--v4-signing-enabled','false','--out',apk,out+'/aligned.apk');

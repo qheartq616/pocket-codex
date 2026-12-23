@@ -1,13 +1,30 @@
 const jobs=new Map();let seq=0;
 window.onPocket=(id,error,result)=>{
   const task=jobs.get(id);if(!task)return;jobs.delete(id);
+  if(['pick','save'].includes(task.op)){
+    try{
+      const data=result?JSON.parse(result):{};
+      const rows=JSON.parse(localStorage.getItem('transfers')||'[]');
+      for(const file of data.items||[task.params])rows.unshift({time:Date.now(),name:file.name||(task.op==='pick'?'上传':'下载'),size:file.size,status:error?(error.includes('取消')?'已取消':'失败'):task.op==='pick'?'已上传':'已下载'});
+      if(data.error)rows.unshift({time:Date.now(),name:'上传未完成',status:data.error});
+      localStorage.setItem('transfers',JSON.stringify(rows.slice(0,40)));
+    }catch{}
+  }
   if(error){task.reject(Error(error));return;}
   try{task.resolve(JSON.parse(result));}catch{task.reject(Error('返回数据不完整，请刷新'));}
 };
-export function invoke(op,params={}){
+window.pocketProgress=(id,sent,total)=>{
+  const task=jobs.get(id);if(!task)return;
+  const now=performance.now();
+  if(!task.start||sent===0||sent<task.last||task.last===0&&sent>98304&&task.op==='pick'){task.start=now;task.baseline=sent}
+  task.last=sent;
+  const speed=(sent-task.baseline)*1000/Math.max(1,now-task.start);
+  task.progress?.({id,sent,total,speed,eta:speed>0&&total>sent?Math.ceil((total-sent)/speed):0});
+};
+export function invoke(op,params={},progress){
   return new Promise((resolve,reject)=>{
     if(!window.PocketNative){reject(Error('请在 Pocket 安卓应用中打开'));return;}
-    const id=String(++seq);jobs.set(id,{resolve,reject});
+    const id=String(++seq);jobs.set(id,{resolve,reject,progress,op,params});
     window.PocketNative.call(id,JSON.stringify({...params,op}));
   });
 }

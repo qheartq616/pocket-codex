@@ -1,29 +1,47 @@
-﻿param()
+﻿param([switch]$CheckOnly)
 $ErrorActionPreference='Stop'
+$root=Split-Path $PSScriptRoot -Parent
+$node=Join-Path $root 'runtime\node.exe'
+if(!(Test-Path $node)){$node='node.exe'}
+$metaPath=Join-Path $root '.private\shared-app-server.json'
+$old=$env:CODEX_APP_SERVER_WS_URL
 try {
-  $root=Split-Path $PSScriptRoot -Parent
-  $metaPath=Join-Path $root '.private\shared-app-server.json'
-  function Read-Endpoint {
-    if(!(Test-Path $metaPath)){return $null}
-    try { $x=Get-Content -Raw -LiteralPath $metaPath | ConvertFrom-Json } catch { return $null }
-    if($x.url -notmatch '^ws://127\.0\.0\.1:\d+/[A-Za-z0-9_-]{43}$'){return $null}
-    try { $u=[Uri]$x.url; $tcp=[Net.Sockets.TcpClient]::new(); $tcp.Connect($u.Host,$u.Port); $tcp.Close(); return $x } catch { return $null }
+  $env:CODEX_APP_SERVER_WS_URL=$null
+  if(!$CheckOnly -and (Get-Process ChatGPT -ErrorAction SilentlyContinue | Where-Object MainWindowHandle)){
+    Write-Warning 'Exit the existing desktop first. Running tasks cannot switch servers.'
+    exit 1
   }
-  $meta=Read-Endpoint
-  if(!$meta){
-    Write-Host 'Pocket is not running. Starting Pocket...' -ForegroundColor Yellow
-    Start-Process -FilePath $env:ComSpec -ArgumentList '/d','/c',('"'+(Join-Path $root 'Start-Pocket.cmd')+'"') -WorkingDirectory $root -WindowStyle Minimized
-    1..30 | ForEach-Object { if(!$meta){Start-Sleep -Milliseconds 500;$meta=Read-Endpoint} }
+  $ready=$false
+  try {
+    if(!$CheckOnly){
+      $tcp=[Net.Sockets.TcpClient]::new()
+      try {$tcp.Connect('127.0.0.1',6806)} catch {
+        $front=Join-Path $PSScriptRoot 'pocket-front.mjs'
+        Start-Process -FilePath $node -ArgumentList ('"'+$front+'"') -WorkingDirectory $root -WindowStyle Hidden
+      } finally {$tcp.Dispose()}
+    }
+    # A listening port does not prove that the upstream RPC server is ready.
+    $timer=[Diagnostics.Stopwatch]::StartNew()
+    do {
+      try {
+        $url=(Get-Content -Raw -LiteralPath $metaPath | ConvertFrom-Json).url
+        if($url -cmatch '^ws://127\.0\.0\.1:6806/[A-Za-z0-9_-]{43}$'){
+          $url | & $node (Join-Path $PSScriptRoot 'check-shared.mjs')
+          $ready=($LASTEXITCODE -eq 0)
+        }
+      } catch {$ready=$false}
+      if($ready -or $CheckOnly){break}
+      Start-Sleep -Milliseconds 500
+    } while($timer.Elapsed.TotalSeconds -lt 25)
+  } catch {$ready=$false}
+  if($CheckOnly){if($ready){Write-Host 'Pocket initialize and thread/list OK';exit 0};exit 1}
+  if(!$ready){
+    Write-Warning 'Pocket unavailable. Opening native desktop without sharing.'
+    $pkg=Get-AppxPackage -Name OpenAI.Codex | Select-Object -First 1
+    Start-Process ('shell:AppsFolder\'+$pkg.PackageFamilyName+'!App')
+    exit 0
   }
-  if(!$meta){throw 'Pocket shared service is offline. Start Pocket and try again.'}
-  $env:CODEX_APP_SERVER_WS_URL=$meta.url
   $app=Join-Path (Get-AppxPackage -Name OpenAI.Codex | Select-Object -First 1).InstallLocation 'app\ChatGPT.exe'
-  if(!(Test-Path $app)){throw '没有找到官方 Codex 桌面应用'}
-  Write-Host 'Shared service is ready. Starting official Codex...' -ForegroundColor Green
+  $env:CODEX_APP_SERVER_WS_URL=$url
   Start-Process -FilePath $app -WorkingDirectory (Split-Path $app) -ArgumentList 'codex://threads/new'
-} catch {
-  $msg=$_.Exception.Message
-  Write-Host "Startup failed: $msg" -ForegroundColor Red
-  try { $msg | Set-Content (Join-Path $root '.private\open-shared-codex-error.log') -Encoding utf8 } catch {}
-  exit 1
-}
+} finally {$env:CODEX_APP_SERVER_WS_URL=$old}

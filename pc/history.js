@@ -41,12 +41,12 @@ export function newWorkspace(){
 export function summary(t,archived=false){
   const created=t.createdAt||t.created_at||t.updatedAt,updated=t.updatedAt||t.updated_at||created;
   const turnDuration=(t.turns||[]).reduce((n,x)=>n+(Number.isFinite(x.durationMs)?x.durationMs:0),0);
-  return {id:t.id,name:crop(clean(t.name||t.preview||'新会话').replace(/\s+/g,' '),88),cwd:t.cwd||'',created,updated,durationMs:turnDuration||Math.max(0,(updated-created)*1000),model:t.model,archived,readonly:!!t.readonly,sub:typeof t.source==='object'&&!!t.source,active:t.status?.type==='active'};
+  return {id:t.id,parent:t.parentThreadId||t.source?.subAgent?.thread_spawn?.parent_thread_id,role:t.agentRole,nickname:t.agentNickname,name:crop(clean(t.name||t.preview||'新会话').replace(/\s+/g,' '),88),cwd:t.cwd||'',created,updated,durationMs:turnDuration||null,model:t.model,archived,readonly:!!t.readonly,sub:typeof t.source==='object'&&!!t.source,active:t.status?.type==='active'};
 }
 export function render(i){
   let kind=i.type,text='',label='',extra={};
   switch(kind){
-    case 'userMessage':text=(i.content||[]).map(x=>x.type==='text'?x.text:x.type==='mention'?x.name:'[附件]').join('\n');break;
+    case 'userMessage':text=(i.content||[]).map(x=>x.type==='text'?x.text:x.type==='mention'?x.name:['image','localImage'].includes(x.type)?'[图片]':'[附件]').join('\n');break;
     case 'agentMessage':
       text=i.text;extra.questions=i.questions;
       if(i.phase==='commentary'&&!i.questions?.length){kind='progress';label='工作进度';}
@@ -69,7 +69,7 @@ export function render(i){
     default:return null;
   }
   if(!text&&!label)return null;
-  return {id:i.id||randomUUID(),kind,label,text:clean(text),...extra};
+  return {id:i.id||randomUUID(),kind,label,durationMs:i.durationMs,text:clean(text),...extra};
 }
 // The phone receives opaque IDs only. Resolve each open again so a later junction cannot escape the project.
 export class Files {
@@ -129,20 +129,21 @@ export class ExtraHistory {
   }
   async load(f,id,head=false){
     const t={id,readonly:true,turns:[{items:[]}],updatedAt:Math.floor(fs.statSync(f).mtimeMs/1000)};
-    const s=fs.createReadStream(f,{encoding:'utf8'});let seq=0;
+    const s=fs.createReadStream(f,{encoding:'utf8'});let seq=0,turnId;
     try{for await(const line of createInterface({input:s,crlfDelay:Infinity})){
       let row;try{row=JSON.parse(line.replace(/^\uFEFF/,''));}catch{continue;}const p=row.payload||{};
+      if(row.type==='turn_context')turnId=p.turn_id;
       if(row.type==='session_meta'&&!t.cwd){t.cwd=p.cwd;t.source=p.source;}
       if(row.type==='response_item'&&p.type==='message'&&['user','assistant'].includes(p.role)){
         const text=(p.content||[]).filter(v=>v.type==='input_text'||v.type==='output_text').map(v=>v.text).join('\n');
         if(!text||/^\s*(?:<environment_context>|<permissions instructions>|<user_instructions>|<turn_aborted>|<skills_instructions>|# AGENTS\.md instructions)/i.test(text))continue;
         const user=p.role==='user';if(user&&!t.name)t.name=text;if(head&&t.name)break;
-        if(t.turns[0].items.at(-1)?.text!==text)t.turns[0].items.push({id:'hist-'+(++seq),type:user?'userMessage':'agentMessage',phase:p.phase,text,content:[{type:'text',text}]});
+        if(t.turns[0].items.at(-1)?.text!==text)t.turns[0].items.push({turnId,id:'hist-'+(++seq),type:user?'userMessage':'agentMessage',phase:p.phase,text,content:[{type:'text',text}]});
       }
       if(row.type==='event_msg'&&['user_message','agent_message'].includes(p.type)&&t.turns[0].items.at(-1)?.text!==p.message){
         const user=p.type==='user_message';if(user&&!t.name)t.name=p.message;
         if(head&&t.name)break;
-        t.turns[0].items.push({id:'hist-'+(++seq),type:user?'userMessage':'agentMessage',phase:p.phase,text:p.message,content:[{type:'text',text:p.message}]});
+        t.turns[0].items.push({turnId,id:'hist-'+(++seq),type:user?'userMessage':'agentMessage',phase:p.phase,text:p.message,content:[{type:'text',text:p.message}]});
       }
       if(row.type==='response_item'&&p.type==='reasoning'&&Array.isArray(p.summary))t.turns[0].items.push({id:'hist-'+(++seq),type:'reasoning',summary:p.summary.filter(x=>x.type==='summary_text').map(x=>x.text)});
       if(row.type==='event_msg'&&p.type==='patch_apply_end'&&p.changes)t.turns[0].items.push({id:'hist-'+(++seq),type:'fileChange',changes:Object.entries(p.changes).map(([path,c])=>({path,diff:c.unified_diff||c.content||''}))});

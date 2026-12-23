@@ -15,6 +15,13 @@ public final class PocketClient {
     public static final String URL_STRING=Relay.ORIGIN+"/pocket-codex/v1";
     private static final SecureRandom RNG=new SecureRandom();
     private static final Base64.Encoder B64=Base64.getUrlEncoder().withoutPadding();
+    private final Set<HttpsURLConnection> connections=java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private volatile boolean cancelled;
+    public void cancel(){
+        cancelled=true;
+        for(HttpsURLConnection connection:connections)connection.disconnect();
+    }
+    public void check()throws IOException{if(cancelled||Thread.currentThread().isInterrupted())throw new IOException("传输已取消");}
     private volatile byte[] key;
     private volatile String epoch;
     public PocketClient(byte[] key){this.key=key;}
@@ -41,7 +48,9 @@ public final class PocketClient {
         HttpsURLConnection http=(HttpsURLConnection)new URL(URL_STRING).openConnection(Proxy.NO_PROXY);
         http.setInstanceFollowRedirects(false);http.setUseCaches(false);http.setRequestMethod("POST");http.setDoOutput(true);
         http.setRequestProperty("Content-Type","application/octet-stream");http.setConnectTimeout(10000);http.setReadTimeout(42000);http.setFixedLengthStreamingMode(body.length);
+        connections.add(http);
         try{
+            check();
             try(OutputStream os=http.getOutputStream()){os.write(body);}
             int status=http.getResponseCode();
             if(status==403)throw new IOException(mode.equals("P")?"配对码已用过或过期，请在电脑按 P 回车刷新":"设备未授权或时间不准，请检查手机时间及配对");
@@ -49,7 +58,7 @@ public final class PocketClient {
             ByteArrayOutputStream buf=new ByteArrayOutputStream();byte[] temp=new byte[16384];
             try(InputStream in=http.getInputStream()){int n;while((n=in.read(temp))!=-1){if(buf.size()+n>16777216)throw new IOException("响应过大");buf.write(temp,0,n);}}
             return open(k,"pocket/1/reply/"+id,buf.toString("UTF-8"));
-        }finally{http.disconnect();}
+        }finally{connections.remove(http);if(cancelled)http.disconnect();}
     }
     public synchronized byte[] pair(String ticket)throws Exception{
         if(!ticket.matches("PCX1:[A-Za-z0-9_-]{43}"))throw new IOException("请扫描 Pocket 窗口中的配对码");
